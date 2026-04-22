@@ -28,8 +28,8 @@ public sealed class PhysicsWorld : IDisposable
 
 		var narrow = new SpaceNarrowPhaseCallbacks(Tags, _overlapQueue);
 		var pose = new SpacePoseIntegratorCallbacks(
-				linearDampingPerSec: 0.18f,
-				angularDampingPerSec: 0.6f);
+				linearDampingPerSec: 0.3f,
+				angularDampingPerSec: 0.9f);
 
 		Simulation = Simulation.Create(_pool, narrow, pose, new SolveDescription(8, 1));
 	}

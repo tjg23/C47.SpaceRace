@@ -21,14 +21,14 @@ public sealed class Ship : IDisposable
 	private readonly BasicEffect _effect;
 
 	// Per-second force magnitudes (converted to per-frame impulse by scaling by dt).
-	private const float ThrustForward = 2300f;
-	private const float ThrustReverse = 1300f;
-	private const float TorqueYaw = 600f;
-	private const float TorquePitch = 500f;
-	private const float TorqueRoll = 400f;
+	private const float ThrustForward = 2400f;
+	private const float ThrustReverse = 1800f;
+	private const float TorqueYaw = 1400f;
+	private const float TorquePitch = 1400f;
+	private const float TorqueRoll = 1400f;
 
-	public const float ShipMass = 500f;
-	public static readonly Vector3 ShipSize = new(4f, 2f, 6f);
+	public const float ShipMass = 300f;
+	public static readonly Vector3 ShipSize = new(3f, 2f, 6f);
 
 	public BodyHandle Handle => _handle;
 	public RigidPose Pose => _physics.Simulation.Bodies[_handle].Pose;

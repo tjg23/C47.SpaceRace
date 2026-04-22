@@ -59,9 +59,9 @@ public struct SpaceNarrowPhaseCallbacks(CollidableProperty<RingTag> tags, Concur
 
 		pairMaterial = new PairMaterialProperties
 		{
-			FrictionCoefficient = 1f,
-			MaximumRecoveryVelocity = 2f,
-			SpringSettings = new SpringSettings(30f, 1f)
+			FrictionCoefficient = 0.5f,
+			MaximumRecoveryVelocity = 16f,
+			SpringSettings = new SpringSettings(30f, 3f)
 		};
 		return true;
 	}
