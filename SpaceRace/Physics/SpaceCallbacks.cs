@@ -10,7 +10,9 @@ using BepuUtilities;
 
 namespace SpaceRace.Physics;
 
-public record struct RingTag(bool IsRing, int RingIndex);
+public enum RingKind : byte { None = 0, Sensor = 1, Tube = 2 }
+
+public record struct RingTag(RingKind Kind, int RingIndex);
 
 public record struct RingOverlap(int RingIndex, BodyHandle ShipHandle);
 
@@ -42,21 +44,21 @@ public struct SpaceNarrowPhaseCallbacks(CollidableProperty<RingTag> tags, Concur
 		RingTag tagA = Tags[pair.A];
 		RingTag tagB = Tags[pair.B];
 
-		if (tagA.IsRing || tagB.IsRing)
+		// Sensor volume inside the ring's hole: report overlaps but never push the ship.
+		if (tagA.Kind == RingKind.Sensor || tagB.Kind == RingKind.Sensor)
 		{
 			if (manifold.Count > 0)
 			{
-				int ringIndex = tagA.IsRing ? tagA.RingIndex : tagB.RingIndex;
-				CollidableReference ship = tagA.IsRing ? pair.B : pair.A;
-				if (ship.Mobility == CollidableMobility.Dynamic)
-				{
-					Overlaps.Enqueue(new RingOverlap(ringIndex, ship.BodyHandle));
-				}
+				int ringIndex = tagA.Kind == RingKind.Sensor ? tagA.RingIndex : tagB.RingIndex;
+				CollidableReference other = tagA.Kind == RingKind.Sensor ? pair.B : pair.A;
+				if (other.Mobility == CollidableMobility.Dynamic)
+					Overlaps.Enqueue(new RingOverlap(ringIndex, other.BodyHandle));
 			}
 			pairMaterial = default;
 			return false;
 		}
 
+		// Everything else (ship vs tube, ship vs ship, etc.) is a solid contact.
 		pairMaterial = new PairMaterialProperties
 		{
 			FrictionCoefficient = 0.5f,
@@ -92,7 +94,6 @@ public struct SpacePoseIntegratorCallbacks(float linearDampingPerSec, float angu
 
 	public void PrepareForIntegration(float dt)
 	{
-		// retain fraction = (1 - dampingPerSec)^dt
 		float linear = MathF.Pow(MathF.Max(0f, 1f - _linearDampingPerSec), dt);
 		float angular = MathF.Pow(MathF.Max(0f, 1f - _angularDampingPerSec), dt);
 		_linearScaleWide = new Vector<float>(linear);

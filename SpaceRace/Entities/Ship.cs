@@ -48,7 +48,7 @@ public sealed class Ship : IDisposable
 				new BodyActivityDescription(0.01f));
 
 		_handle = physics.Simulation.Bodies.Add(desc);
-		physics.Tags.Allocate(_handle) = new RingTag(false, 0);
+		physics.Tags.Allocate(_handle) = new RingTag(RingKind.None, 0);
 
 		_mesh = Primitives.BuildBox(gd, ShipSize.X, ShipSize.Y, ShipSize.Z, Color.LightSteelBlue);
 		_effect = new BasicEffect(gd)
