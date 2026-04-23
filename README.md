@@ -31,3 +31,7 @@ dotnet run
 ```
 
 Alternatively, you can open the `1B+3D-Monogame.sln` file in Visual Studio, JetBrains Rider, or VS Code and run the `SpaceRace` project.
+
+---
+### Credits
+Swordfish II by Jose Rosero [CC-BY] via Poly Pizza

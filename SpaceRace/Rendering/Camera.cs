@@ -48,8 +48,8 @@ public sealed class Camera(GraphicsDevice gd, float fovDegrees = 75f)
 		XnaVec3 eye, target;
 		if (CurrentMode == Mode.Chase)
 		{
-			eye = shipPos - forward * 14f + up * 4f;
-			target = shipPos + forward * 20f;
+			eye = shipPos - forward * 6f + up * 3f;
+			target = shipPos + forward * 30f + up * 2f;
 		}
 		else
 		{

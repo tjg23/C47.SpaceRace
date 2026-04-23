@@ -20,6 +20,7 @@ public class Game1 : Core
 	private Skybox _skybox = null!;
 	private Hud _hud = null!;
 	private RaceState _race = null!;
+	private Model _shipModel = null!;
 
 	public Game1() : base("The Great Space Race", 1280, 720, fullScreen: false)
 	{
@@ -34,19 +35,21 @@ public class Game1 : Core
 
 		IsMouseVisible = true;
 
-		_physics = new PhysicsWorld();
-		_ship = new Ship(_physics, GraphicsDevice,
-				initialPosition: new NumVec3(0, 0, 0),
-				initialOrientation: NumQuat.Identity);
-		_course = new Course.Course(_physics, GraphicsDevice);
 		_camera = new Camera(GraphicsDevice);
-		_race = new RaceState();
 	}
 
 	protected override void LoadContent()
 	{
+		_shipModel = Content.Load<Model>("Models/Swordfish/model");
 		_skybox = new Skybox(GraphicsDevice);
 		_hud = new Hud(Content);
+
+		_physics = new PhysicsWorld();
+		_ship = new Ship(_physics, _shipModel,
+				initialPosition: new NumVec3(0, 0, 0),
+				initialOrientation: NumQuat.Identity);
+		_course = new Course.Course(_physics, GraphicsDevice);
+		_race = new RaceState();
 	}
 
 	protected override void Update(GameTime gameTime)
@@ -110,15 +113,13 @@ public class Game1 : Core
 	{
 		_ship.Dispose();
 		_course.Dispose();
-		_skybox.Dispose();
 		_physics.Dispose();
 
 		_physics = new PhysicsWorld();
-		_ship = new Ship(_physics, GraphicsDevice,
+		_ship = new Ship(_physics, _shipModel,
 				initialPosition: new NumVec3(0, 0, 0),
 				initialOrientation: NumQuat.Identity);
 		_course = new Course.Course(_physics, GraphicsDevice);
-		_skybox = new Skybox(GraphicsDevice);
 		_race = new RaceState();
 		_camera.Toggle(); _camera.Toggle(); // reset smoothing via toggle twice
 	}

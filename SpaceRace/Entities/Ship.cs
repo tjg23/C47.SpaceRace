@@ -5,10 +5,8 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using MGLib.Input;
 using SpaceRace.Physics;
-using SpaceRace.Rendering;
 using NumVec3 = System.Numerics.Vector3;
 using NumQuat = System.Numerics.Quaternion;
-using Mesh = SpaceRace.Rendering.Mesh;
 using System;
 
 namespace SpaceRace.Entities;
@@ -17,8 +15,8 @@ public sealed class Ship : IDisposable
 {
 	private readonly PhysicsWorld _physics;
 	private readonly BodyHandle _handle;
-	private readonly Mesh _mesh;
-	private readonly BasicEffect _effect;
+	private readonly Model _model;
+	private readonly Matrix[] _boneTransforms;
 
 	// Per-second force magnitudes (converted to per-frame impulse by scaling by dt).
 	private const float ThrustForward = 2400f;
@@ -30,12 +28,21 @@ public sealed class Ship : IDisposable
 	public const float ShipMass = 300f;
 	public static readonly Vector3 ShipSize = new(3f, 2f, 6f);
 
+	/// <summary>
+	/// Model-local transform applied before the physics world transform. Use this to correct
+	/// model scale, rotation, or pivot so the mesh lines up with the physics collider
+	/// (whose local +Z is the ship's forward).
+	/// </summary>
+	public Matrix ModelTransform { get; set; } = Matrix.CreateFromYawPitchRoll(-0.49f * (float)Math.PI, 0.001f, 0f);
+
 	public BodyHandle Handle => _handle;
 	public RigidPose Pose => _physics.Simulation.Bodies[_handle].Pose;
 
-	public Ship(PhysicsWorld physics, GraphicsDevice gd, NumVec3 initialPosition, NumQuat initialOrientation)
+	public Ship(PhysicsWorld physics, Model model, NumVec3 initialPosition, NumQuat initialOrientation)
 	{
 		_physics = physics;
+		_model = model;
+		_boneTransforms = new Matrix[model.Bones.Count];
 
 		var box = new Box(ShipSize.X, ShipSize.Y, ShipSize.Z);
 		var inertia = box.ComputeInertia(ShipMass);
@@ -50,14 +57,17 @@ public sealed class Ship : IDisposable
 		_handle = physics.Simulation.Bodies.Add(desc);
 		physics.Tags.Allocate(_handle) = new RingTag(RingKind.None, 0);
 
-		_mesh = Primitives.BuildBox(gd, ShipSize.X, ShipSize.Y, ShipSize.Z, Color.LightSteelBlue);
-		_effect = new BasicEffect(gd)
+		foreach (var mesh in _model.Meshes)
 		{
-			VertexColorEnabled = true,
-			LightingEnabled = true,
-			PreferPerPixelLighting = false,
-		};
-		_effect.EnableDefaultLighting();
+			foreach (var part in mesh.MeshParts)
+			{
+				if (part.Effect is BasicEffect be)
+				{
+					be.EnableDefaultLighting();
+					be.PreferPerPixelLighting = false;
+				}
+			}
+		}
 	}
 
 	public void ApplyControls(InputManager input, float dt)
@@ -121,15 +131,33 @@ public sealed class Ship : IDisposable
 	public void Draw(Matrix view, Matrix projection)
 	{
 		var pose = Pose;
-		_effect.World = MathHelpers.WorldMatrix(pose.Position, pose.Orientation);
-		_effect.View = view;
-		_effect.Projection = projection;
-		_mesh.Draw(_effect.GraphicsDevice, _effect);
+		Matrix world = ModelTransform * MathHelpers.WorldMatrix(pose.Position, pose.Orientation);
+
+		_model.CopyAbsoluteBoneTransformsTo(_boneTransforms);
+
+		foreach (var mesh in _model.Meshes)
+		{
+			foreach (var effect in mesh.Effects)
+			{
+				if (effect is BasicEffect be)
+				{
+					be.World = _boneTransforms[mesh.ParentBone.Index] * world;
+					be.View = view;
+					be.Projection = projection;
+				}
+				else if (effect is IEffectMatrices em)
+				{
+					em.World = _boneTransforms[mesh.ParentBone.Index] * world;
+					em.View = view;
+					em.Projection = projection;
+				}
+			}
+			mesh.Draw();
+		}
 	}
 
 	public void Dispose()
 	{
-		_mesh.Dispose();
-		_effect.Dispose();
+		// The Model is owned by the ContentManager; nothing for Ship itself to release here.
 	}
 }
